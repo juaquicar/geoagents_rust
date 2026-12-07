@@ -1,0 +1,7 @@
+/target*/
+.env
+.env.local
+frontend/node_modules/
+gis_layers_catalog.json
+*.log
+.idea/
