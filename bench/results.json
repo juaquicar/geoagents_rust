@@ -1,0 +1,326 @@
+{
+ "runs": {
+  "tool_query_layer": {
+   "rust": {
+    "seq_p50_ms": 58.99,
+    "seq_p95_ms": 60.12,
+    "conc16_rps": 538.3,
+    "conc16_p50_ms": 28.84,
+    "conc16_p95_ms": 33.72,
+    "cpu_ms_per_run": 3.94,
+    "server_cpu_cores": 2.14,
+    "errors": 0,
+    "requests": 21943,
+    "rps_range": [
+     493.0,
+     550.0
+    ],
+    "seq_range": [
+     58.83,
+     59.37
+    ]
+   },
+   "python": {
+    "seq_p50_ms": 121.36,
+    "seq_p95_ms": 215.45,
+    "conc16_rps": 106.7,
+    "conc16_p50_ms": 146.08,
+    "conc16_p95_ms": 185.54,
+    "cpu_ms_per_run": 27.61,
+    "server_cpu_cores": 2.93,
+    "errors": 18,
+    "requests": 5033,
+    "rps_range": [
+     96.8,
+     108.1
+    ],
+    "seq_range": [
+     70.6,
+     138.72
+    ]
+   }
+  },
+  "tool_spatial_join": {
+   "rust": {
+    "seq_p50_ms": 57.6,
+    "seq_p95_ms": 58.78,
+    "conc16_rps": 557.2,
+    "conc16_p50_ms": 28.27,
+    "conc16_p95_ms": 32.87,
+    "cpu_ms_per_run": 3.62,
+    "server_cpu_cores": 2.0,
+    "errors": 0,
+    "requests": 21906,
+    "rps_range": [
+     474.9,
+     566.7
+    ],
+    "seq_range": [
+     19.12,
+     58.18
+    ]
+   },
+   "python": {
+    "seq_p50_ms": 84.59,
+    "seq_p95_ms": 150.97,
+    "conc16_rps": 95.8,
+    "conc16_p50_ms": 164.9,
+    "conc16_p95_ms": 197.78,
+    "cpu_ms_per_run": 27.98,
+    "server_cpu_cores": 2.65,
+    "errors": 15,
+    "requests": 4564,
+    "rps_range": [
+     84.4,
+     96.5
+    ],
+    "seq_range": [
+     77.6,
+     86.71
+    ]
+   }
+  },
+  "tool_network_trace": {
+   "rust": {
+    "seq_p50_ms": 46.72,
+    "seq_p95_ms": 47.81,
+    "conc16_rps": 710.6,
+    "conc16_p50_ms": 21.78,
+    "conc16_p95_ms": 27.3,
+    "cpu_ms_per_run": 2.79,
+    "server_cpu_cores": 1.98,
+    "errors": 0,
+    "requests": 29124,
+    "rps_range": [
+     690.7,
+     725.1
+    ],
+    "seq_range": [
+     46.28,
+     46.76
+    ]
+   },
+   "python": {
+    "seq_p50_ms": 109.8,
+    "seq_p95_ms": 176.68,
+    "conc16_rps": 137.5,
+    "conc16_p50_ms": 113.75,
+    "conc16_p95_ms": 145.34,
+    "cpu_ms_per_run": 25.7,
+    "server_cpu_cores": 3.51,
+    "errors": 15,
+    "requests": 6321,
+    "rps_range": [
+     136.5,
+     138.3
+    ],
+    "seq_range": [
+     92.63,
+     128.48
+    ]
+   }
+  },
+  "planned_run_fake_llm": {
+   "rust": {
+    "seq_p50_ms": 102.49,
+    "seq_p95_ms": 106.9,
+    "conc16_rps": 301.4,
+    "conc16_p50_ms": 52.54,
+    "conc16_p95_ms": 58.87,
+    "cpu_ms_per_run": 9.27,
+    "server_cpu_cores": 2.78,
+    "errors": 0,
+    "requests": 12575,
+    "rps_range": [
+     278.6,
+     303.3
+    ],
+    "seq_range": [
+     96.72,
+     105.11
+    ]
+   },
+   "python": {
+    "seq_p50_ms": 123.93,
+    "seq_p95_ms": 229.75,
+    "conc16_rps": 86.0,
+    "conc16_p50_ms": 183.29,
+    "conc16_p95_ms": 236.94,
+    "cpu_ms_per_run": 37.48,
+    "server_cpu_cores": 3.16,
+    "errors": 16,
+    "requests": 4194,
+    "rps_range": [
+     79.4,
+     87.5
+    ],
+    "seq_range": [
+     103.12,
+     131.87
+    ]
+   }
+  }
+ },
+ "http": {
+  "tools_list|1": {
+   "rust": {
+    "rps": 759.31,
+    "mean_ms": 1.32,
+    "p50_ms": 1,
+    "p99_ms": 3,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 60.27,
+    "mean_ms": 16.59,
+    "p50_ms": 16,
+    "p99_ms": 32,
+    "non2xx": 0
+   }
+  },
+  "tools_list|64": {
+   "rust": {
+    "rps": 11358.95,
+    "mean_ms": 5.63,
+    "p50_ms": 5,
+    "p99_ms": 12,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 746.3,
+    "mean_ms": 85.76,
+    "p50_ms": 81,
+    "p99_ms": 178,
+    "non2xx": 0
+   }
+  },
+  "agent_detail|1": {
+   "rust": {
+    "rps": 1288.15,
+    "mean_ms": 0.78,
+    "p50_ms": 0,
+    "p99_ms": 3,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 52.62,
+    "mean_ms": 19.0,
+    "p50_ms": 18,
+    "p99_ms": 33,
+    "non2xx": 0
+   }
+  },
+  "agent_detail|64": {
+   "rust": {
+    "rps": 21858.44,
+    "mean_ms": 2.93,
+    "p50_ms": 3,
+    "p99_ms": 5,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 657.27,
+    "mean_ms": 97.37,
+    "p50_ms": 59,
+    "p99_ms": 237,
+    "non2xx": 0
+   }
+  },
+  "gis_features|1": {
+   "rust": {
+    "rps": 119.42,
+    "mean_ms": 8.37,
+    "p50_ms": 9,
+    "p99_ms": 10,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 40.12,
+    "mean_ms": 24.93,
+    "p50_ms": 24,
+    "p99_ms": 43,
+    "non2xx": 0
+   }
+  },
+  "gis_features|64": {
+   "rust": {
+    "rps": 3670.06,
+    "mean_ms": 17.44,
+    "p50_ms": 18,
+    "p99_ms": 21,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 312.83,
+    "mean_ms": 204.59,
+    "p50_ms": 125,
+    "p99_ms": 452,
+    "non2xx": 0
+   }
+  },
+  "mvt_tile|1": {
+   "rust": {
+    "rps": 208.85,
+    "mean_ms": 4.79,
+    "p50_ms": 6,
+    "p99_ms": 6,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 46.5,
+    "mean_ms": 21.51,
+    "p50_ms": 21,
+    "p99_ms": 26,
+    "non2xx": 0
+   }
+  },
+  "mvt_tile|64": {
+   "rust": {
+    "rps": 6504.24,
+    "mean_ms": 9.84,
+    "p50_ms": 10,
+    "p99_ms": 12,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 217.79,
+    "mean_ms": 293.86,
+    "p50_ms": 171,
+    "p99_ms": 714,
+    "non2xx": 0
+   }
+  },
+  "mvt_bridge|1": {
+   "rust": {
+    "rps": 1330.44,
+    "mean_ms": 0.75,
+    "p50_ms": 0,
+    "p99_ms": 3,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 61.23,
+    "mean_ms": 16.33,
+    "p50_ms": 17,
+    "p99_ms": 28,
+    "non2xx": 0
+   }
+  },
+  "mvt_bridge|64": {
+   "rust": {
+    "rps": 18957.15,
+    "mean_ms": 3.38,
+    "p50_ms": 3,
+    "p99_ms": 5,
+    "non2xx": 0
+   },
+   "python": {
+    "rps": 706.9,
+    "mean_ms": 90.54,
+    "p50_ms": 77,
+    "p99_ms": 189,
+    "non2xx": 0
+   }
+  }
+ }
+}

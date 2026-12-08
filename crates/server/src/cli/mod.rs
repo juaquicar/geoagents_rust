@@ -213,6 +213,11 @@ async fn serve(settings: Settings, args: ServeArgs) -> anyhow::Result<()> {
     let address = format!("{}:{}", args.host, args.port);
     let listener = tokio::net::TcpListener::bind(&address).await.with_context(|| format!("cannot listen on {address}"))?;
     tracing::info!("GeoAgents listening on http://{}", listener.local_addr()?);
+    // Without TCP_NODELAY a response that leaves in two segments waits for the
+    // client's delayed ACK (~40 ms) before the second one is sent.
+    let listener = axum::serve::ListenerExt::tap_io(listener, |tcp| {
+        let _ = tcp.set_nodelay(true);
+    });
     axum::serve(listener, router(state).into_make_service_with_connect_info::<SocketAddr>())
         .with_graceful_shutdown(shutdown_signal())
         .await?;

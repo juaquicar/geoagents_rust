@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeoAgents: Python frente a Rust</title>
+<meta name="claude:search" content="Dossier de rendimiento que compara el servidor GeoAgents en Python con su versión en Rust. Muestra gráficos de barras y tablas de ejecuciones por segundo, latencia, peticiones HTTP, memoria, CPU y arranque, y un veredicto sobre si la migración merece la pena. Informe de benchmark, comparativa de velocidad.">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f6f4;--surface:#ffffff;--text:#191919;--text2:#5f5f5f;--line:#e3e3df;--track:#efefec;
+  --rust:#257de0;--py:#f47230;--llm:#b9b9b4;--good:#0b7a2a;--warn:#9a5b00;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --bg:#121212;--surface:#191919;--text:#efefef;--text2:#a3a3a3;--line:#2e2e2e;--track:#242424;
+    --rust:#338ced;--py:#e76624;--llm:#5a5a5a;--good:#3fc463;--warn:#e0a13a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#121212;--surface:#191919;--text:#efefef;--text2:#a3a3a3;--line:#2e2e2e;--track:#242424;
+  --rust:#338ced;--py:#e76624;--llm:#5a5a5a;--good:#3fc463;--warn:#e0a13a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:940px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:34px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:22px;margin:52px 0 6px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 2px}
+p{margin:10px 0}
+.lede{font-size:19px;color:var(--text2);max-width:720px}
+.note{color:var(--text2);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:24px 0}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.tile b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile span{display:block;font-size:14px;color:var(--text2);margin-top:6px}
+.legend{display:flex;gap:18px;font-size:14px;color:var(--text2);margin:10px 0 14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sub{color:var(--text2);font-size:14px;margin:0 0 4px}
+.row{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .lab{font-size:14px}
+.row .lab small{display:block;color:var(--text2);font-size:12.5px}
+.bars{display:grid;gap:2px}
+.bar{display:flex;align-items:center;gap:8px;height:20px;cursor:default}
+.bar .fill{height:14px;border-radius:0 4px 4px 0;min-width:2px;display:flex}
+.bar .fill u{display:block;height:100%}
+.bar .fill u+u{margin-left:2px;border-radius:0 4px 4px 0}
+.bar .val{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .val em{font-style:normal;color:var(--text2)}
+.bar:hover .fill{filter:brightness(1.12)}
+.ratio{font-size:12.5px;color:var(--text2)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text2);font-weight:600;font-size:13px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--text2);font-size:14px}
+.scroll{overflow-x:auto}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.verdict .card{margin:0}
+.tag{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tag.si{color:var(--good)}.tag.no{color:var(--warn)}
+ul{padding-left:20px;margin:8px 0}
+li{margin:4px 0}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--track);padding:1px 5px;border-radius:4px}
+#tip{position:fixed;pointer-events:none;background:var(--text);color:var(--surface);font-size:13px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .08s;z-index:9;max-width:280px}
+@media (max-width:640px){.row{grid-template-columns:1fr;gap:4px}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<main>
+<p class="note">Dossier de rendimiento · 8 de diciembre de 2026</p>
+<h1>GeoAgents: Python frente a Rust</h1>
+<p class="lede">La versión Rust hace el mismo trabajo con unas 5 veces más ejecuciones por segundo, entre 12 y 33 veces más peticiones HTTP y una treintava parte de la memoria. No hace que una pregunta al agente se responda antes: con un LLM real, el 98-99 % del tiempo es el modelo.</p>
+
+<div class="tiles">
+  <div class="tile"><b>5×</b><span>ejecuciones por segundo con 16 clientes (3,5× en ejecuciones planificadas)</span></div>
+  <div class="tile"><b>12-33×</b><span>peticiones HTTP por segundo con 64 clientes</span></div>
+  <div class="tile"><b>44 MB</b><span>de memoria tras toda la carga, frente a 1 449 MB</span></div>
+  <div class="tile"><b>≈ 0</b><span>diferencia percibida en una ejecución con LLM real</span></div>
+</div>
+
+<h2>¿Merece la pena?</h2>
+<div class="verdict">
+  <div class="card"><span class="tag si">Sí, si…</span>
+    <ul>
+      <li>hay muchos usuarios a la vez o el visor sirve teselas y GeoJSON en volumen;</li>
+      <li>se despliega en una VPS pequeña o en muchas instancias: una décima parte del hardware basta;</li>
+      <li>importa la latencia de cola bajo carga (p99 de 5-21 ms frente a 180-710 ms);</li>
+      <li>se quiere un único binario de 25,8 MB que arranca en 25 ms.</li>
+    </ul>
+  </div>
+  <div class="card"><span class="tag no">No, si…</span>
+    <ul>
+      <li>el objetivo es que una persona reciba antes su respuesta: el cuello de botella es el modelo y los dos servidores lo esperan igual;</li>
+      <li>el servidor Python va sobrado con la carga actual;</li>
+      <li>no compensa mantener dos bases de código al día. La de Python sigue siendo la referencia y tiene más uso real.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Ejecuciones (crear + ejecutar por la API)</h2>
+<p class="sub">Para dejar fuera al modelo, las ejecuciones planificadas hablan con un LLM falso que responde al instante con un plan y una síntesis fijos.</p>
+<div class="card">
+  <h3>Ejecuciones por segundo con 16 clientes concurrentes</h3>
+  <p class="sub">Más es mejor. Mediana de 5 rondas de 8 s.</p>
+  <div class="legend"><span><i style="background:var(--rust)"></i>Rust</span><span><i style="background:var(--py)"></i>Python (gunicorn, 8 workers × 4 hilos)</span></div>
+  <div id="c-rps"></div>
+</div>
+<div class="card">
+  <h3>Latencia mediana con un solo cliente</h3>
+  <p class="sub">Milisegundos por ejecución completa. Menos es mejor.</p>
+  <div class="legend"><span><i style="background:var(--rust)"></i>Rust</span><span><i style="background:var(--py)"></i>Python</span></div>
+  <div id="c-seq"></div>
+  <p class="note">Esta latencia es sobre todo PostgreSQL: cada ejecución escribe una docena de filas (pasos, episodio, memoria, patrón), cada una con su commit síncrono, y los dos servidores lo pagan. En esta máquina, que además estaba ocupada con otras tareas, fue bimodal: en una pasada más tranquila los mismos casos de herramienta tardaron 18-22 ms en Rust y 44-60 ms en Python.</p>
+</div>
+<div class="card">
+  <h3>CPU del servidor por ejecución</h3>
+  <p class="sub">Milisegundos de CPU consumidos por el proceso servidor en cada ejecución, bajo carga concurrente. Menos es mejor.</p>
+  <div class="legend"><span><i style="background:var(--rust)"></i>Rust</span><span><i style="background:var(--py)"></i>Python</span></div>
+  <div id="c-cpu"></div>
+  <details><summary>Ver tabla</summary><div class="scroll"><table id="t-runs"></table></div></details>
+</div>
+<div class="card">
+  <h3>Un fallo real encontrado en la versión Python</h3>
+  <p>Con concurrencia, Python falló 64 de 20 112 ejecuciones (0,3 %) por la restricción <code>agents_core_episodepattern_failure_count_check</code>: dos workers actualizan a la vez la misma fila de patrón y <code>failure_count</code> queda en −1. La versión Rust actualiza esa fila con un único upsert atómico y tuvo 0 errores en 85 548 ejecuciones.</p>
+</div>
+
+<h2>Endpoints HTTP</h2>
+<div class="card">
+  <h3>Peticiones por segundo con 64 conexiones</h3>
+  <p class="sub">Más es mejor. <code>ab</code> con keep-alive, 8 s por endpoint, mediana de 3 rondas.</p>
+  <div class="legend"><span><i style="background:var(--rust)"></i>Rust</span><span><i style="background:var(--py)"></i>Python</span></div>
+  <div id="c-http"></div>
+  <details><summary>Ver tabla (incluye 1 conexión y p99)</summary><div class="scroll"><table id="t-http"></table></div></details>
+</div>
+
+<h2>Huella</h2>
+<div class="card">
+  <h3>Memoria residente</h3>
+  <p class="sub">MB. Menos es mejor.</p>
+  <div class="legend"><span><i style="background:var(--rust)"></i>Rust</span><span><i style="background:var(--py)"></i>Python</span></div>
+  <div id="c-mem"></div>
+  <p class="note">Python con un solo worker ocupa 156 MB en reposo, 11 veces más que Rust.</p>
+</div>
+<div class="card scroll">
+  <table>
+    <tr><th></th><th>Python</th><th>Rust</th></tr>
+    <tr><td>Arranque hasta la primera respuesta</td><td>≈ 800 ms</td><td>≈ 25 ms</td></tr>
+    <tr><td>Qué se despliega</td><td>intérprete + virtualenv de 167 MB</td><td>un binario de 25,8 MB</td></tr>
+    <tr><td>Núcleos usados con 16 clientes</td><td>2,7-3,5</td><td>2,0-2,8</td></tr>
+  </table>
+</div>
+
+<h2>Con un LLM real</h2>
+<div class="card">
+  <h3>Tiempo total de tres ejecuciones planificadas</h3>
+  <p class="sub">Segundos. El tramo gris es el modelo; el de color, todo lo demás (planificador, PostGIS, persistencia, HTTP).</p>
+  <div class="legend"><span><i style="background:var(--llm)"></i>Esperando al LLM</span><span><i style="background:var(--rust)"></i>Resto, Rust</span><span><i style="background:var(--py)"></i>Resto, Python</span></div>
+  <div id="c-llm"></div>
+  <p class="note">Lo que no es el modelo tarda 94-110 ms en Rust y 112-568 ms en Python. Las diferencias entre totales son la variabilidad del propio modelo, no del servidor. Son tres ejecuciones por servidor: sirven para ver la proporción, no para comparar medias.</p>
+</div>
+
+<h2>Cómo se midió</h2>
+<div class="card">
+  <ul>
+    <li>Misma máquina (i7-9700K de 8 núcleos, 31 GB), mismo PostgreSQL 18 con PostGIS en local, mismos datos demo (158 puntos, 109 líneas, 7 zonas), cada servidor con su propia base de datos.</li>
+    <li>Python 3.13 con Django y gunicorn (8 workers × 4 hilos, <code>DEBUG=false</code>). Rust: binario <code>release</code>.</li>
+    <li>Ejecuciones: 10 de calentamiento, 150 secuenciales y 8 s con 16 hilos por caso; historial vaciado antes de cada caso; mediana de 5 rondas alternando servidores.</li>
+    <li>La máquina no estaba en exclusiva (otro proceso ocupaba unos 3 núcleos y el gobernador de CPU era <code>powersave</code>), así que los valores absolutos son conservadores; la proporción entre ambos se mantuvo estable entre rondas.</li>
+    <li>Durante la medición se añadió <code>TCP_NODELAY</code> al servidor Rust. Los scripts están en <code>bench/</code> y las medianas en <code>bench/results.json</code>.</li>
+  </ul>
+</div>
+</main>
+<div id="tip"></div>
+<script>
+const fmt=n=>n>=1000?Math.round(n).toLocaleString('es-ES').replace(/\./g,' '):(n>=100?Math.round(n):n.toLocaleString('es-ES',{maximumFractionDigits:1}));
+const tip=document.getElementById('tip');
+function hover(el,text){el.addEventListener('mousemove',e=>{tip.textContent=text;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-290)+'px';tip.style.top=(e.clientY+14)+'px'});el.addEventListener('mouseleave',()=>tip.style.opacity=0)}
+// rows: [label, sublabel, rust, python]; better: 'hi' | 'lo'
+function chart(id,rows,unit,better){
+  const root=document.getElementById(id),max=Math.max(...rows.flatMap(r=>[r[2],r[3]]));
+  rows.forEach(([lab,sub,rs,py])=>{
+    const row=document.createElement('div');row.className='row';
+    const k=better==='hi'?rs/py:py/rs;
+    row.innerHTML=`<div class="lab">${lab}<small>${sub||''}</small></div><div class="bars"></div>`;
+    [['Rust',rs,'--rust'],['Python',py,'--py']].forEach(([name,v,col],i)=>{
+      const b=document.createElement('div');b.className='bar';
+      b.innerHTML=`<div class="fill" style="width:${Math.max(v/max*70,.3)}%;background:var(${col})"></div><div class="val">${fmt(v)} <em>${unit}${i===0?` · ${fmt(k)}× ${better==='hi'?'más':'menos'}`:''}</em></div>`;
+      hover(b,`${lab} · ${name}: ${fmt(v)} ${unit}`);row.lastChild.appendChild(b);
+    });
+    root.appendChild(row);
+  });
+}
+const RUNS=[
+ ['Herramienta: query_layer','consulta de capa con bbox',{rps:[538.3,106.7],seq:[58.99,121.36],cpu:[3.94,27.61],p95:[33.72,185.54]}],
+ ['Herramienta: spatial_join','puntos dentro de zonas',{rps:[557.2,95.8],seq:[57.6,84.59],cpu:[3.62,27.98],p95:[32.87,197.78]}],
+ ['Herramienta: network_trace','ruta por la red de líneas',{rps:[710.6,137.5],seq:[46.72,109.8],cpu:[2.79,25.7],p95:[27.3,145.34]}],
+ ['Ejecución planificada','plan + herramienta + síntesis, LLM falso',{rps:[301.4,86.0],seq:[102.49,123.93],cpu:[9.27,37.48],p95:[58.87,236.94]}],
+];
+chart('c-rps',RUNS.map(r=>[r[0],r[1],...r[2].rps]),'ejec/s','hi');
+chart('c-seq',RUNS.map(r=>[r[0],r[1],...r[2].seq]),'ms','lo');
+chart('c-cpu',RUNS.map(r=>[r[0],r[1],...r[2].cpu]),'ms CPU','lo');
+document.getElementById('t-runs').innerHTML='<tr><th>Caso</th><th>ejec/s Py</th><th>ejec/s Rust</th><th>p50 sec. Py</th><th>p50 sec. Rust</th><th>p95 conc. Py</th><th>p95 conc. Rust</th><th>CPU Py</th><th>CPU Rust</th></tr>'+
+ RUNS.map(r=>{const d=r[2];return `<tr><td>${r[0]}</td><td>${fmt(d.rps[1])}</td><td>${fmt(d.rps[0])}</td><td>${fmt(d.seq[1])} ms</td><td>${fmt(d.seq[0])} ms</td><td>${fmt(d.p95[1])} ms</td><td>${fmt(d.p95[0])} ms</td><td>${fmt(d.cpu[1])} ms</td><td>${fmt(d.cpu[0])} ms</td></tr>`}).join('');
+// [label, sub, rust c64, py c64, rust c1, py c1, p99 rust, p99 py]
+const HTTP=[
+ ['GET /api/tools/','JSON de 26 KB',11358.95,746.3,759.31,60.27,12,178],
+ ['GET /api/agents/{id}/','detalle de agente',21858.44,657.27,1288.15,52.62,5,237],
+ ['GET /api/gis/features/','PostGIS, GeoJSON de 14 KB',3670.06,312.83,119.42,40.12,21,452],
+ ['Tesela MVT','PostGIS ST_AsMVT, 5 KB',6504.24,217.79,208.85,46.5,12,714],
+ ['GET /api/gis/mvt/bridge/','configuración del visor',18957.15,706.9,1330.44,61.23,5,189],
+];
+chart('c-http',HTTP.map(r=>[r[0],r[1],r[2],r[3]]),'pet/s','hi');
+document.getElementById('t-http').innerHTML='<tr><th>Endpoint</th><th>pet/s Py (64)</th><th>pet/s Rust (64)</th><th>pet/s Py (1)</th><th>pet/s Rust (1)</th><th>p99 Py (64)</th><th>p99 Rust (64)</th></tr>'+
+ HTTP.map(r=>`<tr><td>${r[0]}</td><td>${fmt(r[3])}</td><td>${fmt(r[2])}</td><td>${fmt(r[5])}</td><td>${fmt(r[4])}</td><td>${r[7]} ms</td><td>${r[6]} ms</td></tr>`).join('');
+chart('c-mem',[['En reposo','recién arrancado',14.4,846.3],['Tras toda la carga','al terminar el benchmark',44.1,1449.2]],'MB','lo');
+// real LLM: [goal, [rust total, rust llm], [py total, py llm]] in ms
+const LLM=[
+ ['¿Cuántos puntos hay y qué zonas los contienen?',[10164,10061],[8374,8203]],
+ ['Líneas de la red que cruzan alguna zona',[5614,5520],[7282,6714]],
+ ['¿Qué hay a menos de 100 m del centro?',[7110,7000],[6562,6450]],
+];
+(function(){
+  const root=document.getElementById('c-llm'),max=Math.max(...LLM.flatMap(r=>[r[1][0],r[2][0]]));
+  LLM.forEach(([goal,rs,py])=>{
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<div class="lab">${goal}</div><div class="bars"></div>`;
+    [['Rust',rs,'--rust'],['Python',py,'--py']].forEach(([name,[tot,llm],col])=>{
+      const b=document.createElement('div');b.className='bar',rest=tot-llm;
+      b.innerHTML=`<div class="fill" style="width:${tot/max*72}%"><u style="width:${llm/tot*100}%;background:var(--llm)"></u><u style="flex:1;min-width:3px;background:var(${col})"></u></div><div class="val">${(tot/1000).toLocaleString('es-ES',{maximumFractionDigits:1})} s <em>${name} · LLM ${Math.round(llm/tot*100)} %</em></div>`;
+      hover(b,`${name}: ${tot} ms en total, ${llm} ms esperando al LLM, ${rest} ms el resto`);row.lastChild.appendChild(b);
+    });
+    root.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>

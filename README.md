@@ -120,6 +120,104 @@ project ([API](https://github.com/juaquicar/GeoAgents/blob/main/docs/api.md),
   limits are kept per process.
 - Background runs in `thread` mode are tokio tasks of the server process.
 
+## Performance vs the Python version
+
+Both servers were measured on the same machine against the same PostgreSQL
+and the same demo data (158 points, 109 lines, 7 zones). Full dossier with
+charts (in Spanish): [`docs/benchmark.html`](docs/benchmark.html). Raw
+medians: [`bench/results.json`](bench/results.json).
+
+**Short answer:** the Rust server does the same work with about 5x the run
+throughput, 12-33x the HTTP throughput, about 1/30 of the memory and 1/7 of
+the CPU. It does **not** make a real planned run feel faster: with a real
+LLM, 98-99 % of the wall time is the model answering.
+
+### Setup
+
+| | Python | Rust |
+|---|---|---|
+| Server | Django + gunicorn, 8 workers x 4 threads, `DEBUG=false` | `geoagents serve`, release build |
+| Runtime | Python 3.13 | single 25.8 MB binary |
+| Machine | i7-9700K (8 cores), 31 GB RAM, PostgreSQL 18 + PostGIS on localhost | same |
+
+To leave the model out of the measurement, planned runs talk to a fake
+OpenAI-compatible server that answers at once with a fixed plan and a fixed
+synthesis (`bench/fake_llm.py`). Every figure is the median of 5 rounds
+(3 for the HTTP endpoints); run history is emptied before each case.
+
+### Run pipeline (create + execute, through the HTTP API)
+
+16 concurrent clients for 8 s; "sequential" is one client, 150 runs.
+
+| Case | Runs/s Python | Runs/s Rust | | p50 sequential Python | p50 sequential Rust | Server CPU per run Python | Server CPU per run Rust |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Tool run: `spatial.query_layer` | 107 | 538 | **5.0x** | 121 ms | 59 ms | 27.6 ms | 3.9 ms |
+| Tool run: `spatial.spatial_join` | 96 | 557 | **5.8x** | 85 ms | 58 ms | 28.0 ms | 3.6 ms |
+| Tool run: `spatial.network_trace` | 138 | 711 | **5.2x** | 110 ms | 47 ms | 25.7 ms | 2.8 ms |
+| Planned run (fake LLM: plan + tool + synthesis) | 86 | 301 | **3.5x** | 124 ms | 102 ms | 37.5 ms | 9.3 ms |
+
+Sequential latency is mostly PostgreSQL: a run writes about a dozen rows
+(steps, episode, memory, pattern), each in its own synchronous commit, and
+both servers pay that. It was bimodal on this machine, which was also busy
+with other work: on a quieter run the same Rust tool cases took 18-22 ms and
+the Python ones 44-60 ms.
+
+Under concurrency the Python server failed 64 of 20 112 runs (0.3 %) with a
+check-constraint error on `agents_core_episodepattern` (`failure_count`
+going to -1): two workers updating the same pattern row at once. The Rust
+port updates that row with one atomic upsert and had 0 errors in 85 548 runs.
+
+### HTTP endpoints (`ab`, keep-alive, 8 s each)
+
+| Endpoint | Req/s Python (c=64) | Req/s Rust (c=64) | | p99 Python | p99 Rust |
+|---|---:|---:|---|---:|---:|
+| `GET /api/tools/` (26 KB JSON) | 746 | 11 359 | **15x** | 178 ms | 12 ms |
+| `GET /api/agents/{id}/` | 657 | 21 858 | **33x** | 237 ms | 5 ms |
+| `GET /api/gis/features/` (PostGIS, 14 KB GeoJSON) | 313 | 3 670 | **12x** | 452 ms | 21 ms |
+| MVT tile (PostGIS `ST_AsMVT`) | 218 | 6 504 | **30x** | 714 ms | 12 ms |
+| `GET /api/gis/mvt/bridge/` | 707 | 18 957 | **27x** | 189 ms | 5 ms |
+
+With a single client the gap is 3x to 24x (for instance the MVT tile:
+47 req/s vs 209 req/s).
+
+### Footprint
+
+| | Python | Rust |
+|---|---:|---:|
+| Start to first healthy response | ~800 ms | ~25 ms |
+| Memory, idle | 846 MB (8 workers; 156 MB with 1) | 14 MB |
+| Memory after the whole benchmark | 1 449 MB | 44 MB |
+| What gets deployed | interpreter + 167 MB virtualenv | one 25.8 MB binary |
+
+### With a real LLM
+
+Three planned runs against the real model on each server:
+
+| Goal | Python total | of which LLM | Rust total | of which LLM |
+|---|---:|---:|---:|---:|
+| Count points and the zones that contain them | 8.4 s | 8.2 s | 10.2 s | 10.1 s |
+| Lines that cross a zone | 7.3 s | 6.7 s | 5.6 s | 5.5 s |
+| What is within 100 m of the map centre | 6.6 s | 6.5 s | 7.1 s | 7.0 s |
+
+Everything that is not the model takes 94-110 ms in Rust and 112-568 ms in
+Python. The differences between the totals are the model's own variance.
+
+### Is it worth it?
+
+- **Yes** when the server has to hold many users, serve map tiles or
+  GeoJSON at volume, run on a small VPS or start instantly: a tenth of the
+  hardware does the job, and the tail latency under load is 10-50x lower.
+- **No** if the goal is a faster answer to one user asking one question:
+  the model is the bottleneck and both servers wait for it equally.
+- The cost is a second codebase to keep in step with the Python one, which
+  remains the reference implementation and has had more real use.
+
+To repeat it: start both servers pointing at `bench/fake_llm.py`, then run
+`bench/runs_bench.py <port> <token> <agent_id>` and
+`bench/ab_bench.sh <port> <token> <agent_id>` against each. `runs_bench.py`
+reads `SERVER_PID` (to count server CPU) and `RESET_CMD` (a shell command
+that empties the run history) from the environment.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
