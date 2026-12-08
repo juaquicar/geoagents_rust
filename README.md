@@ -228,3 +228,6 @@ GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See
 You may use, change and share this code. If you distribute it, or let people
 use a changed version over a network, you must offer them its source code
 under the same licence.
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md), including
+the licensing terms for contributions.
