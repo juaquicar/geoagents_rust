@@ -220,4 +220,11 @@ that empties the run history) from the environment.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Copyright (C) 2026 Juanma Quijada
+
+GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See
+[LICENSE](LICENSE).
+
+You may use, change and share this code. If you distribute it, or let people
+use a changed version over a network, you must offer them its source code
+under the same licence.
