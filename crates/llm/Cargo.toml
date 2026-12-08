@@ -17,3 +17,7 @@ chrono.workspace = true
 tracing.workspace = true
 regex.workspace = true
 once_cell.workspace = true
+reqwest.workspace = true
+uuid.workspace = true
+rand.workspace = true
+unicode-normalization.workspace = true

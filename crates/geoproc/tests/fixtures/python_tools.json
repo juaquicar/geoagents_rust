@@ -1,0 +1,864 @@
+[
+ {
+  "name": "spatial.centroid",
+  "description": "Extracts the centroid (representative point) of each feature of a GIS layer. Returns the lon/lat coordinates of the centroid together with the feature attributes. Useful for getting coordinates of polygons or lines, or as input for later analysis.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string",
+     "description": "Layer name (from gis_layers_catalog)."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "filters": {
+     "type": "object",
+     "description": "Optional attribute filters. Same format as spatial.query_layer."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of features to return (1-500, default 100)."
+    },
+    "offset": {
+     "type": "integer",
+     "description": "Offset for pagination."
+    }
+   },
+   "required": [
+    "layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.clip",
+  "description": "Clips the features of source_layer to the geometry of a specific feature of clip_layer (or to a bbox). Returns the exact intersected geometry (ST_Intersection), not the whole feature. Ideal for precise overlap analysis.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "source_layer": {
+     "type": "string",
+     "description": "Layer to clip."
+    },
+    "clip_layer": {
+     "type": "string",
+     "description": "Layer that provides the clip geometry."
+    },
+    "clip_id": {
+     "description": "ID of the clip_layer feature used as the clip geometry."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Alternative to clip_layer+clip_id: clip by WGS84 bbox.",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "source_filters": {
+     "type": "object"
+    },
+    "include_geom": {
+     "type": "boolean",
+     "description": "If true, includes the clipped geometry (GeoJSON). Default true."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of clipped features to return (1-200, default 50)."
+    }
+   },
+   "required": [
+    "source_layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.cluster_dbscan",
+  "description": "Clusters features of a layer with DBSCAN (ST_ClusterDBSCAN). Automatically discovers the number of clusters from the spatial density. cluster_id = -1 means outlier (noise). Returns the features with their cluster_id and a per-cluster summary.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string"
+    },
+    "eps_m": {
+     "type": "number",
+     "description": "Neighborhood radius in meters. Features closer than eps_m form a cluster."
+    },
+    "min_points": {
+     "type": "integer",
+     "description": "Minimum number of features for an area to count as a cluster (not noise). Default 3."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "filters": {
+     "type": "object"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of individual features to return (1-500, default 200). The per-cluster summary is always returned in full."
+    }
+   },
+   "required": [
+    "layer",
+    "eps_m"
+   ]
+  }
+ },
+ {
+  "name": "spatial.convex_hull",
+  "description": "Computes the convex hull (ST_ConvexHull) of all the features of a layer or of a filtered subset. Returns the resulting GeoJSON polygon, its area in m², the number of features included and the centroid.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string",
+     "description": "Layer name (from gis_layers_catalog)."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "filters": {
+     "type": "object",
+     "description": "Optional attribute filters {field: value}."
+    },
+    "include_geom": {
+     "type": "boolean",
+     "description": "If true, includes the GeoJSON geometry of the hull."
+    }
+   },
+   "required": [
+    "layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.count_within",
+  "description": "For each feature of source_layer, counts how many features of target_layer are within its geometry (ST_Within). Returns one count per feature of the containing layer. Ideal for questions like 'how many X are in each Y?'.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "source_layer": {
+     "type": "string",
+     "description": "Containing layer (e.g. green areas, parcels). Usually polygons."
+    },
+    "target_layer": {
+     "type": "string",
+     "description": "Layer of features to count (e.g. streetlights, trees)."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter on source_layer (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "source_filters": {
+     "type": "object"
+    },
+    "target_filters": {
+     "type": "object"
+    },
+    "min_count": {
+     "type": "integer",
+     "description": "Only returns features with at least N target features inside. Default 0."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of source features to return (1-200, default 50)."
+    }
+   },
+   "required": [
+    "source_layer",
+    "target_layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.difference",
+  "description": "Computes the geometric difference: the geometry of a source_layer feature minus the union of the subtract_layer geometries that intersect it. Returns the remaining geometry with its area. Ideal for computing 'free area' or zones not covered by another layer.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "source_layer": {
+     "type": "string",
+     "description": "Layer that contains the base feature."
+    },
+    "source_id": {
+     "description": "ID of the source_layer feature the difference is computed from."
+    },
+    "subtract_layer": {
+     "type": "string",
+     "description": "Layer whose geometries are subtracted."
+    },
+    "subtract_filters": {
+     "type": "object",
+     "description": "Optional attribute filters on subtract_layer."
+    },
+    "include_geom": {
+     "type": "boolean",
+     "description": "If true, includes the remaining geometry (GeoJSON). Default true."
+    }
+   },
+   "required": [
+    "source_layer",
+    "source_id",
+    "subtract_layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.dissolve",
+  "description": "Merges (dissolves) geometries of a layer grouped by a field, using ST_Union. Returns one feature per unique value of the field with the merged geometry and metrics (count of original features, total area). Ideal for aggregating geometries by category, owner, type or any other classifying attribute.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string",
+     "description": "Layer name (from gis_layers_catalog)."
+    },
+    "dissolve_field": {
+     "type": "string",
+     "description": "Field to group and merge geometries by (must be in filter_fields)."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "filters": {
+     "type": "object",
+     "description": "Optional attribute filters. Same format as spatial.query_layer."
+    },
+    "aggs": {
+     "type": "array",
+     "description": "Additional aggregations on numeric fields. Each entry: {\"field\": \"field_name\", \"func\": \"sum|avg|min|max\", \"alias\": \"result_name\"}.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "func": {
+        "type": "string",
+        "enum": [
+         "max",
+         "avg",
+         "sum",
+         "min"
+        ]
+       },
+       "alias": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "field",
+       "func"
+      ]
+     }
+    },
+    "include_geom": {
+     "type": "boolean",
+     "description": "If true, includes the merged GeoJSON geometry in each group."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of groups to return (1-200, default 50)."
+    }
+   },
+   "required": [
+    "layer",
+    "dissolve_field"
+   ]
+  }
+ },
+ {
+  "name": "spatial.grid_stats",
+  "description": "Splits the bbox into a regular grid of cells and counts (or aggregates) features of a layer per cell. Returns only the cells that contain features. Ideal for density analysis, heat maps and spatial distribution.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string"
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Analysis area (WGS84). Required.",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "cell_size_m": {
+     "type": "number",
+     "description": "Cell size in meters. Default 100. Minimum 10."
+    },
+    "filters": {
+     "type": "object"
+    },
+    "agg_field": {
+     "type": "string",
+     "description": "Numeric field to compute SUM per cell in addition to COUNT."
+    }
+   },
+   "required": [
+    "layer",
+    "bbox"
+   ]
+  }
+ },
+ {
+  "name": "spatial.measure",
+  "description": "Computes geometric metrics (length, area, perimeter) of the features of a layer. Returns totals and statistics (min/max/avg) per feature or grouped by a field. Measures are computed in meters/m² using ST_Length/ST_Area on geography (EPSG:4326).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string",
+     "description": "Layer name (from gis_layers_catalog)."
+    },
+    "group_by": {
+     "type": "string",
+     "description": "Field to group the metrics by (must be in filter_fields). If omitted, returns totals for the whole layer."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "filters": {
+     "type": "object",
+     "description": "Optional attribute filters {field: value}."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of groups to return when group_by is used (1-200, default 50)."
+    }
+   },
+   "required": [
+    "layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.nearest_neighbor",
+  "description": "For each feature of the source layer (source_layer) returns the nearest feature of the neighbor layer (neighbor_layer) using a KNN index (<-> operator). Returns the distance in meters and the attributes of the nearest neighbor.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "source_layer": {
+     "type": "string",
+     "description": "Layer whose features are used as origins."
+    },
+    "neighbor_layer": {
+     "type": "string",
+     "description": "Layer in which to search for the nearest neighbor of each origin feature."
+    },
+    "neighbor_fields": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Fields of neighbor_layer to include in the result (must be in filter_fields)."
+    },
+    "max_distance_m": {
+     "type": "number",
+     "description": "Maximum distance in meters. Features with no neighbor within that range are omitted."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Spatial filter on the source layer (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "source_filters": {
+     "type": "object",
+     "description": "Attribute filters on the source layer."
+    },
+    "neighbor_filters": {
+     "type": "object",
+     "description": "Attribute filters on the neighbor layer."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of (origin, neighbor) pairs to return (1-500, default 100)."
+    }
+   },
+   "required": [
+    "source_layer",
+    "neighbor_layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.overlay",
+  "description": "Geometric overlay of two polygon layers (ST_Intersection / ST_Union / ST_Difference). intersect: returns the fragments common to both layers. union: combines all the geometries of both layers. difference: returns the part of layer A not covered by layer B. Returns the area in m² of the result and, optionally, the GeoJSON geometry.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer_a": {
+     "type": "string",
+     "description": "Base layer (from gis_layers_catalog)."
+    },
+    "layer_b": {
+     "type": "string",
+     "description": "Layer to overlay (from gis_layers_catalog)."
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "intersect",
+      "union",
+      "difference"
+     ],
+     "description": "Type of overlay operation."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Spatial filter (WGS84). Strongly recommended to limit the computation.",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "filters_a": {
+     "type": "object",
+     "description": "Attribute filters for layer A."
+    },
+    "filters_b": {
+     "type": "object",
+     "description": "Attribute filters for layer B."
+    },
+    "include_geom": {
+     "type": "boolean",
+     "description": "If true, includes the GeoJSON geometry of the result."
+    }
+   },
+   "required": [
+    "layer_a",
+    "layer_b",
+    "mode"
+   ]
+  }
+ },
+ {
+  "name": "spatial.spatial_join",
+  "description": "Attaches attributes of join_layer to each feature of source_layer based on a spatial relationship. Mode 'contains': finds which join_layer feature contains each source feature. Mode 'nearest': finds the join_layer feature nearest to each source feature.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "source_layer": {
+     "type": "string",
+     "description": "Layer of features to enrich."
+    },
+    "join_layer": {
+     "type": "string",
+     "description": "Layer the attributes are taken from."
+    },
+    "join_type": {
+     "type": "string",
+     "enum": [
+      "contains",
+      "nearest"
+     ],
+     "description": "'contains': the source feature must be within a join feature. 'nearest': it is joined to the nearest one."
+    },
+    "join_fields": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Fields of join_layer to attach. Must be in the filter_fields of join_layer."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Spatial filter on source_layer (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "source_filters": {
+     "type": "object"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of source features to return (1-200, default 50)."
+    }
+   },
+   "required": [
+    "source_layer",
+    "join_layer",
+    "join_fields"
+   ]
+  }
+ },
+ {
+  "name": "spatial.topology_check",
+  "description": "Detects topology problems in a layer: invalid geometries (ST_IsValid), empty geometries (ST_IsEmpty), and overlaps between features (ST_Overlaps). Returns a summary with counts and the list of problematic features.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string",
+     "description": "Layer name (from gis_layers_catalog)."
+    },
+    "check_overlaps": {
+     "type": "boolean",
+     "description": "If true, also detects overlaps between features of the same layer. Can be slow on large layers. Default false."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of features with errors to return (1-200, default 50)."
+    }
+   },
+   "required": [
+    "layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.voronoi",
+  "description": "Generates Voronoi polygons (ST_VoronoiPolygons) from a point layer. Each polygon covers the area closest to its origin point. Returns each polygon with its area in m² and the attributes of the origin point.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "layer": {
+     "type": "string",
+     "description": "Name of the point layer (from gis_layers_catalog)."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Optional spatial filter (WGS84). Clips the resulting polygons.",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "filters": {
+     "type": "object",
+     "description": "Optional attribute filters {field: value}."
+    },
+    "include_geom": {
+     "type": "boolean",
+     "description": "If true, includes the GeoJSON geometry of each Voronoi polygon."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of polygons to return (1-500, default 200)."
+    }
+   },
+   "required": [
+    "layer"
+   ]
+  }
+ },
+ {
+  "name": "spatial.within_distance",
+  "description": "Returns the features of source_layer that lie less than distance_m meters from at least one feature of reference_layer (ST_DWithin in EPSG:3857). Useful for finding features of one layer that are close to those of another.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "source_layer": {
+     "type": "string",
+     "description": "Layer whose features are evaluated."
+    },
+    "reference_layer": {
+     "type": "string",
+     "description": "Reference layer. Checks whether each source feature is close to any feature of this layer."
+    },
+    "distance_m": {
+     "type": "number",
+     "description": "Maximum distance in meters."
+    },
+    "bbox": {
+     "type": "object",
+     "description": "Spatial filter on source_layer (WGS84).",
+     "properties": {
+      "west": {
+       "type": "number"
+      },
+      "south": {
+       "type": "number"
+      },
+      "east": {
+       "type": "number"
+      },
+      "north": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "west",
+      "south",
+      "east",
+      "north"
+     ]
+    },
+    "source_filters": {
+     "type": "object",
+     "description": "Attribute filters on source_layer."
+    },
+    "reference_filters": {
+     "type": "object",
+     "description": "Attribute filters on reference_layer."
+    },
+    "include_min_distance": {
+     "type": "boolean",
+     "description": "If true (default), includes the minimum distance to the nearest neighbor in reference_layer and returns the closest features first."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of features to return (1-500, default 100)."
+    }
+   },
+   "required": [
+    "source_layer",
+    "reference_layer",
+    "distance_m"
+   ]
+  }
+ }
+]

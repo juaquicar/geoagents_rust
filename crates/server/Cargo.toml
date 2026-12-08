@@ -3,6 +3,54 @@ name = "geoagents-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+description = "GeoAgents HTTP API, MCP server and command line"
+
+[lib]
+name = "geoagents_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "geoagents"
+path = "src/main.rs"
 
 [dependencies]
 geoagents-common.workspace = true
+geoagents-gis.workspace = true
+geoagents-geoproc.workspace = true
+geoagents-llm.workspace = true
+geoagents-core.workspace = true
+
+anyhow.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+reqwest.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+regex.workspace = true
+once_cell.workspace = true
+sha2.workspace = true
+base64.workspace = true
+hex.workspace = true
+rand.workspace = true
+
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "tokio", "query", "json"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs", "trace"] }
+clap = { version = "4", features = ["derive", "env"] }
+hmac = "0.12"
+pbkdf2 = { version = "0.12", default-features = false }
+subtle = "2"
+url = "2"
+form_urlencoded = "1"
+percent-encoding = "2"
+matchit = "0.8"
+rpassword = "7"
+
+[dev-dependencies]
+http-body-util = "0.1"

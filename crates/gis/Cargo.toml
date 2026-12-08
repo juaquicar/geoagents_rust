@@ -8,12 +8,11 @@ license.workspace = true
 geoagents-common.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
+serde_json.workspace = true
+once_cell.workspace = true
+
+[dev-dependencies]
 tokio.workspace = true
 futures.workspace = true
-serde.workspace = true
-serde_json.workspace = true
 sqlx.workspace = true
 chrono.workspace = true
-tracing.workspace = true
-regex.workspace = true
-once_cell.workspace = true
