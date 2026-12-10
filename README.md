@@ -222,12 +222,12 @@ that empties the run history) from the environment.
 
 Copyright (C) 2026 Juanma Quijada
 
-GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See
-[LICENSE](LICENSE).
+Apache License, Version 2.0 (Apache-2.0). See [LICENSE](LICENSE) and
+[NOTICE](NOTICE).
 
-You may use, change and share this code. If you distribute it, or let people
-use a changed version over a network, you must offer them its source code
-under the same licence.
+You may use, change and share this code, including in commercial and
+closed-source products, as long as you keep the copyright and licence notices
+and state the changes you make.
 
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md), including
 the licensing terms for contributions.
