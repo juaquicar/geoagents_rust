@@ -222,12 +222,21 @@ that empties the run history) from the environment.
 
 Copyright (C) 2026 Juanma Quijada
 
-Apache License, Version 2.0 (Apache-2.0). See [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+geoagents_rust is **dual-licensed**:
 
-You may use, change and share this code, including in commercial and
-closed-source products, as long as you keep the copyright and licence notices
-and state the changes you make.
+* **Open source: [GNU AGPL-3.0-or-later](LICENSE), free of charge.** You may use,
+  study, change and share it for any purpose, including commercial work. If you
+  distribute it, or let people use a modified version over a network, you must
+  offer them the complete source of your version under the same licence.
+* **Commercial licence, on request.** If you want to build geoagents_rust into a
+  proprietary product or a closed online service without publishing your
+  source, you can buy a commercial licence from the copyright holder, Juan
+  Manuel Quijada. Contact him through [GitHub](https://github.com/juaquicar).
+
+The AGPL is a deliberate choice: geoagents_rust is mostly used as a network service,
+and under a permissive licence anyone could turn it into a closed SaaS without
+giving anything back. The AGPL keeps every improvement open; the commercial
+licence covers those who cannot work under it.
 
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md), including
 the licensing terms for contributions.
